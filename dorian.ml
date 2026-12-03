@@ -1,9 +1,3 @@
-
-(*::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::*)
-(* Nicolas Pécheux <info.cpge@cpge.info>                            *)
-(* http://cpge.info                                                 *)
-(*::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::*)
-
 (* No empty regexp will ever be needed. Letter type `'a` will be
    either `char` or `char * int` for letter with marks *)
 type 'a re =
