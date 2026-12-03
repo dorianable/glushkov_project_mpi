@@ -1,0 +1,4 @@
+- Empêcher les doublons dans prefixe et suffixe
+- Vérifier prefixe et suffixe
+- Vériifer union
+- Vérifier linearize
