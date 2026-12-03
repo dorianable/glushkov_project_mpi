@@ -120,3 +120,6 @@ let main () =
   if argc = 3 then Stdlib.close_in input
 
 let () = main ()
+
+
+(* test 1 github vscode Vat1n *)
