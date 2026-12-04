@@ -45,8 +45,15 @@ let rec suff = function
                else suff f
   | S e -> suff e
 
-let rec prod l1 l2 =
-  (* todo *)
+(* Pour ls = [p;q;r;...], la fonction retourne la liste [(a,p);(a,q);(a,r);...] *)
+let rec associate (a: 'a) (ls:'b list)= match ls with
+  | [] -> []
+  | y::ys -> (a,y)::(associate a ys)
+
+let rec prod (l1:'a list) (l2:'b list) =
+  match l1 with
+    | [] -> []
+    | x::xs -> (associate x l2)@(prod xs l2)
 
 let rec fact = function
   (* todo *)
