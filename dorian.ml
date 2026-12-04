@@ -9,7 +9,11 @@ type 'a re =
 
 (* Check if language contains epsilon *)
 let rec has_eps = function
-    (* todo *)
+  | E -> true
+  | L a -> false
+  | U (e,f) -> (has_eps e)||(has_eps f)
+  | C (e,f) -> (has_eps e)&&(has_eps f)
+  | S _ -> true
 
 (* Union of two sorted lists : assuming that both lists doesn't contain any duplicate*)
 let merge l1 l2 =
@@ -26,10 +30,20 @@ let merge l1 l2 =
 (* Letter sets will be small so we use sorted lists to store them *)
 
 let rec pref = function
-  (* todo *)
+  | E -> []
+  | L a -> [a]
+  | U (e,f) -> merge (pref e) (pref f)
+  | C (e,f) -> if has_eps e then merge (pref e) (pref f)
+               else pref e
+  | S e -> pref e
 
 let rec suff = function
-  (* todo *)
+  | E -> []
+  | L a -> [a]
+  | U (e,f) -> merge (suff e) (suff f)
+  | C (e,f) -> if has_eps f then merge (suff e) (suff f)
+               else suff f
+  | S e -> suff e
 
 let rec prod l1 l2 =
   (* todo *)
