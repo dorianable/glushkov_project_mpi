@@ -116,16 +116,16 @@ type 'a nfa = {
 (* Return local automate from linearize regexp *)
 let to_automaton regexp =
    let lre,n = linearize regexp in 
-   let pre = pref regexp in
-   let suf = suff regexp in
-   let fac = fact regexp in
-   let term = Array.make (n+1) false in (*|Q| = |Sigma_hat U {epsilon}| = |Sigma_hat|+1 and n=|Sigma_hat|, term.(i) = true iff (_,i) is final*)
+   let pre = pref lre in
+   let suf = suff lre in
+   let fac = fact lre in
+   let term = Array.make (n+1) false in (*|Q| = |Sigma_hat U {epsilon}| = |Sigma_hat|+1 and n=|Sigma_hat|, term.(i) = true iff i as a state is final*)
    let delta = Array.make_matrix (n+1) n [] in
    let add_edge (q:int) (c:int) (q':int) =
       if not List.mem q' delta.(q).(c) then delta.(q).(c) <- q'::delta.(q).(c)
    in 
    List.iter (fun x,i -> add_edge 0 (int_of_char x) i) pre;
-   List.iter (fun a,b -> let _,i = a in let y,j = b in add_egde i (char_of_int y) j);
+   List.iter (fun a,b -> let _,i = a in let y,j = b in add_egde i (char_of_int y) j) fac;
    List.iter (fun x,i -> term.(i)<-true ) suf; if has_eps regexp then term.(0) = true;
    {term=term;delta=delta}
   
