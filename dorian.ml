@@ -22,7 +22,7 @@ let merge l1 l2 =
   |_,[] -> l1
   |hd1::tl1,hd2::tl2 -> let o1 = int_of_char hd1 in
     let o2 = int_of_char hd2 in
-    if o1 < o2 then hd1::(merge tl1 l2) (*l1<l2 alpahbetical order*)
+    if o1 < o2 then hd1::(merge tl1 l2) (*l1<l2 alphabetical order*)
       else if o1 > o2 then hd2::(merge l1 tl2) (*l2>l1 alphabetical order*)
         else hd1::(merge tl1 tl2) (*hd1=hd2*)
 
