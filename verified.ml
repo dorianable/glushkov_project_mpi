@@ -29,21 +29,39 @@ let merge l1 l2 =
 
 (* Letter sets will be small so we use sorted lists to store them *)
 
-let rec pref = function
-  | E -> []
-  | L a -> [a]
-  | U (e,f) -> merge (pref e) (pref f)
-  | C (e,f) -> if has_eps e then merge (pref e) (pref f)
-               else pref e
-  | S e -> pref e
+let pref regexp = 
+   let counted = Array.make nb_char false in (*counted.(i) = true iff char_of_int(i) has already be counted in pref list*)
+   (*aux : 'a re -> 'a list return the list of pref without any duplicate*)
+   let rec aux = function
+   | E -> []
+   | L a -> let id = int_of_char(a) in
+            if not counted.(id) then begin
+            counted.(id)<- true; [a] 
+            end
+            else []
+   | U (e,f) -> merge (pref e) (pref f)
+   | C (e,f) -> if has_eps e then merge (pref e) (pref f)
+                  else pref e
+   | S e -> pref e 
+   in
+   aux regexp
 
-let rec suff = function
-  | E -> []
-  | L a -> [a]
-  | U (e,f) -> merge (suff e) (suff f)
-  | C (e,f) -> if has_eps f then merge (suff e) (suff f)
-               else suff f
-  | S e -> suff e
+let suf regexp = 
+   let counted = Array.make nb_char false in (*counted.(i) = true iff char_of_int(i) has already be counted in suff list*)
+   (*aux : 'a re -> 'a list return the list of suff without any duplicate*)
+   let rec aux = function
+   | E -> []
+   | L a -> let id = int_of_char(a) in
+            if not counted.(id) then begin
+            counted.(id)<- true; [a] 
+            end
+            else []
+   | U (e,f) -> merge (pref e) (pref f)
+   | C (e,f) -> if has_eps f then merge (pref e) (pref f)
+                  else pref f
+   | S e -> pref e 
+   in
+   aux regexp
 
 let rec prod l1 l2 =
   (* todo *)
