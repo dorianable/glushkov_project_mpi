@@ -15,16 +15,11 @@ let rec has_eps = function
   | C (e,f) -> (has_eps e)&&(has_eps f)
   | S _ -> true
 
-(* Union of two sorted lists : assuming that both lists doesn't contain any duplicate*)
-let merge l1 l2 =
-  match l1,l2 with
-  |[],_ -> l2
-  |_,[] -> l1
-  |hd1::tl1,hd2::tl2 -> let o1 = int_of_char hd1 in
-    let o2 = int_of_char hd2 in
-    if o1 < o2 then hd1::(merge tl1 l2) (*l1<l2 alpahbetical order*)
-      else if o1 > o2 then hd2::(merge l1 tl2) (*l2>l1 alphabetical order*)
-        else hd1::(merge tl1 tl2) (*hd1=hd2*)
+let rec merge l1 l2 = match l1 with
+  | [] -> l2
+  | x::xs -> if List.mem x l2
+             then merge xs l2
+             else x::(merge xs l2)
 
 
 (* Letter sets will be small so we use sorted lists to store them *)
@@ -45,18 +40,25 @@ let rec suff = function
                else suff f
   | S e -> suff e
 
-(* Pour ls = [p;q;r;...], la fonction retourne la liste [(a,p);(a,q);(a,r);...] *)
+(* Fonction auxiliaire de 'prod' *)
+(* Soit ls = [p;q;r;...], on renvoit la liste [(a,p);(a,q);(a,r);...] *)
 let rec associate (a: 'a) (ls:'b list)= match ls with
   | [] -> []
   | y::ys -> (a,y)::(associate a ys)
 
+(* Soit l1 = [a;b;c;...] et l2 = [p;q;r;...], on renvoit la liste produit : [(a,p);(a,q);...;(b,p);(b,q);...] *)
 let rec prod (l1:'a list) (l2:'b list) =
   match l1 with
     | [] -> []
     | x::xs -> (associate x l2)@(prod xs l2)
 
+(* On renvoit une liste des facteurs*)
 let rec fact = function
-  (* todo *)
+  | E -> []
+  | L a -> []
+  | U (e,f) -> merge (fact e) (fact f)
+  | C (e,f) -> merge (merge (fact e) (fact f)) (prod (suff e) (pref f))
+  | S e -> merge (fact e) (prod (suff e) (pref e))
 
 let build_regexp_from strexp =
   (* todo *)
