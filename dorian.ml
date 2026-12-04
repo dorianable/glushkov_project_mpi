@@ -1,5 +1,7 @@
 (* No empty regexp will ever be needed. Letter type `'a` will be
    either `char` or `char * int` for letter with marks *)
+let nb_char = 128
+
 type 'a re =
   | E
   | L of 'a  (* '.' will be special *)
@@ -24,12 +26,12 @@ let merge l1 l2 =
     let o2 = int_of_char hd2 in
     if o1 < o2 then hd1::(merge tl1 l2) (*l1<l2 alphabetical order*)
       else if o1 > o2 then hd2::(merge l1 tl2) (*l2>l1 alphabetical order*)
-        else hd1::(merge tl1 tl2) (*hd1=hd2*)
+        else [hd1]@(merge tl1 tl2) (*hd1=hd2*)
 
 
 (* Letter sets will be small so we use sorted lists to store them *)
 
-let rec pref = function
+let rec _pref = function
   | E -> []
   | L a -> [a]
   | U (e,f) -> merge (pref e) (pref f)
@@ -37,7 +39,41 @@ let rec pref = function
                else pref e
   | S e -> pref e
 
-let rec suff = function
+let pref regexp = 
+   let counted = Array.make nb_char false in (*counted.(i) = true iff char_of_int(i) has already be counted in pref list*)
+   (*aux : 'a re -> 'a list return the list of pref without any duplicate*)
+   let rec aux = function
+   | E -> []
+   | L a -> let id = int_of_char(a) in
+            if not counted.(id) then begin
+            counted.(id)<- true; [a] 
+            end
+            else []
+   | U (e,f) -> merge (pref e) (pref f)
+   | C (e,f) -> if has_eps e then merge (pref e) (pref f)
+                  else pref e
+   | S e -> pref e 
+   in
+   aux regexp
+
+let suf regexp = 
+   let counted = Array.make nb_char false in (*counted.(i) = true iff char_of_int(i) has already be counted in suff list*)
+   (*aux : 'a re -> 'a list return the list of suff without any duplicate*)
+   let rec aux = function
+   | E -> []
+   | L a -> let id = int_of_char(a) in
+            if not counted.(id) then begin
+            counted.(id)<- true; [a] 
+            end
+            else []
+   | U (e,f) -> merge (pref e) (pref f)
+   | C (e,f) -> if has_eps f then merge (pref e) (pref f)
+                  else pref f
+   | S e -> pref e 
+   in
+   aux regexp
+
+let rec _suff = function
   | E -> []
   | L a -> [a]
   | U (e,f) -> merge (suff e) (suff f)
@@ -69,8 +105,6 @@ let linearize regexp =
     |S e -> S (explore e)
   in
   explore regexp
-
-let nb_char = 128
 
 (* Start state will always be 0 *)
 type 'a nfa = {
