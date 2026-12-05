@@ -102,12 +102,19 @@ let linearize regexp =
   let rec explore exp = 
     match exp with
     |E->E
-    |L a -> k:= 1+!k; L (a,!k)
-    |U (e1,e2) -> U (explore e1,explore e2)
-    |C (e1,e2) -> C (explore e1,explore e2)
+    |L a -> k:= 1+(!k); L (a,!k)
+    |U (e1,e2) -> 
+              let e1' = explore e1 in
+              let e2' = explore e2 in
+              U(e1',e2')
+    |C (e1,e2) ->
+              let e1' = explore e1 in
+              let e2' = explore e2 in
+              C(e1',e2')
     |S e -> S (explore e)
   in
-  explore regexp
+  let new_rgx = explore regexp in
+  new_rgx,!k (*!k is the number of states needed*)
 
 let nb_char = 128
 
