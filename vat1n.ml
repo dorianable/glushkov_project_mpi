@@ -60,8 +60,38 @@ let rec fact = function
   | C (e,f) -> merge (merge (fact e) (fact f)) (prod (suff e) (pref f))
   | S e -> merge (fact e) (prod (suff e) (pref e))
 
-let build_regexp_from strexp =
-  (* todo *)
+(*
+  @ : concaténation
+  | : alternative
+  * : étoile de Kleene
+*)
+(* String 'strexp' en écriture postfixe, supposée sans erreur syntaxique *)
+(* On renvoit la regex associée à ce string *)
+let build_regexp_from (strexp: string) =
+  let pile = Stack.create () in
+  for i=0 to String.length strexp - 1  do
+    (* Concaténation *)
+    if strexp.[i] = '@' then begin
+      let y = Stack.pop pile in
+      let x = Stack.pop pile in
+      Stack.push (C(x,y)) pile
+    end
+    (* Réunion*)
+    else if strexp.[i] = '|' then begin
+      let y = Stack.pop pile in
+      let x = Stack.pop pile in
+      Stack.push (U(x,y)) pile
+    end
+    (* Étoile *)
+    else if strexp.[i] = '*' then begin
+      let x = Stack.pop pile in
+      Stack.push (S x) pile
+    end
+    (* Lettre *)
+    else Stack.push (L strexp.[i]) pile
+  done;
+  (* En théorie, il ne devrait rester qu'un seul élement dans la pile : la regex qu'on cherche *)
+  Stack.top pile
 
 (* Letter `a` at position `i` will become a new letter `(a, i)` over a
    new (char * int) alphabet, with indexes starting at `1`. Return
