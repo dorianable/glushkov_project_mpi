@@ -63,15 +63,60 @@ let suf regexp =
    in
    aux regexp
 
-let rec prod l1 l2 =
-  (* todo *)
+(* Fonction auxiliaire de 'prod' *)
+(* Soit ls = [p;q;r;...], on renvoit la liste [(a,p);(a,q);(a,r);...] *)
+let rec associate (a: 'a) (ls:'b list)= match ls with
+  | [] -> []
+  | y::ys -> (a,y)::(associate a ys)
 
+(* Soit l1 = [a;b;c;...] et l2 = [p;q;r;...], on renvoit la liste produit : [(a,p);(a,q);...;(b,p);(b,q);...] *)
+let rec prod (l1:'a list) (l2:'b list) =
+  match l1 with
+    | [] -> []
+    | x::xs -> (associate x l2)@(prod xs l2)
+
+(* On renvoit une liste des facteurs*)
 let rec fact = function
-  (* todo *)
+  | E -> []
+  | L a -> []
+  | U (e,f) -> merge (fact e) (fact f)
+  | C (e,f) -> merge (merge (fact e) (fact f)) (prod (suff e) (pref f))
+  | S e -> merge (fact e) (prod (suff e) (pref e))
 
-let build_regexp_from strexp =
-  (* todo *)
-
+(*
+  @ : concaténation
+  | : alternative
+  * : étoile de Kleene
+*)
+(* String 'strexp' en écriture postfixe, supposée sans erreur syntaxique *)
+(* On renvoit la regex associée à ce string *)
+let build_regexp_from (strexp: string) =
+  let pile = Stack.create () in
+  for i=0 to String.length strexp - 1  do
+    (* Concaténation *)
+    if strexp.[i] = '@' then begin
+      let y = Stack.pop pile in
+      let x = Stack.pop pile in
+      Stack.push (C(x,y)) pile
+    end
+    (* Réunion*)
+    else if strexp.[i] = '|' then begin
+      let y = Stack.pop pile in
+      let x = Stack.pop pile in
+      Stack.push (U(x,y)) pile
+    end
+    (* Étoile *)
+    else if strexp.[i] = '*' then begin
+      let x = Stack.pop pile in
+      Stack.push (S x) pile
+    end
+    (* Lettre *)
+    else Stack.push (L strexp.[i]) pile
+  done;
+  (* En théorie, il ne devrait rester qu'un seul élement dans la pile : la regex qu'on cherche *)
+  Stack.top pile
+  
+  
 (* Letter `a` at position `i` will become a new letter `(a, i)` over a
    new (char * int) alphabet, with indexes starting at `1`. Return
    linearized expression as well as the number of new letters. Letter
@@ -81,12 +126,19 @@ let linearize regexp =
   let rec explore exp = 
     match exp with
     |E->E
-    |L a -> k:= 1+!k; L (a,!k)
-    |U (e1,e2) -> U (explore e1,explore e2)
-    |C (e1,e2) -> C (explore e1,explore e2)
+    |L a -> k:= 1+(!k); L (a,!k)
+    |U (e1,e2) -> 
+              let e1' = explore e1 in
+              let e2' = explore e2 in
+              U(e1',e2')
+    |C (e1,e2) ->
+              let e1' = explore e1 in
+              let e2' = explore e2 in
+              C(e1',e2')
     |S e -> S (explore e)
   in
-  explore regexp
+  let new_rgx = explore regexp in
+  new_rgx,!k (*!k is the number of states needed*)
 
 let nb_char = 128
 
