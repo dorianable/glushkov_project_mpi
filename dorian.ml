@@ -128,8 +128,13 @@ let to_automaton regexp =
 let hat delta states c =
   (* todo *)
 
-let star delta start u =
-  (* todo *)
+let star (delta:'a->int->'a) (start:'a) (u:string) =
+  let n = String.length u in
+  let current_state = ref start in
+  for i=0 to (n-1) do
+     current_state := delta !current_state (int_of_char u.[i])
+   done;
+   !current_state
 
 let accept a u =
   (* todo *)
