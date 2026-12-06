@@ -17,17 +17,11 @@ let rec has_eps = function
   | C (e,f) -> (has_eps e)&&(has_eps f)
   | S _ -> true
 
-(* Union of two sorted lists : assuming that both lists doesn't contain any duplicate*)
-let merge l1 l2 =
-  match l1,l2 with
-  |[],_ -> l2
-  |_,[] -> l1
-  |hd1::tl1,hd2::tl2 -> let o1 = int_of_char hd1 in
-    let o2 = int_of_char hd2 in
-    if o1 < o2 then hd1::(merge tl1 l2) (*l1<l2 alphabetical order*)
-      else if o1 > o2 then hd2::(merge l1 tl2) (*l2>l1 alphabetical order*)
-        else [hd1]@(merge tl1 tl2) (*hd1=hd2*)
-
+let rec merge l1 l2 = match l1 with
+  | [] -> l2
+  | x::xs -> if List.mem x l2
+             then merge xs l2
+             else x::(merge xs l2)
 
 (* Letter sets will be small so we use sorted lists to store them *)
 
@@ -125,7 +119,7 @@ let to_automaton regexp =
       if not List.mem q' delta.(q).(c) then delta.(q).(c) <- q'::delta.(q).(c)
    in 
    List.iter (fun x,i -> add_edge 0 (int_of_char x) i) pre;
-   List.iter (fun a,b -> let _,i = a in let y,j = b in add_egde i (char_of_int y) j) fac;
+   List.iter (fun (x,i),(y,j) -> add_egde i (char_of_int y) j) fac;
    List.iter (fun x,i -> term.(i)<-true ) suf; if has_eps regexp then term.(0) = true;
    {term=term;delta=delta}
   
