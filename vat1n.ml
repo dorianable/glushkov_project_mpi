@@ -127,11 +127,37 @@ type 'a nfa = {
 
 (* Return local automate from linearize regexp *)
 let to_automaton regexp =
-  (* todo *)
+  (* --- Regex linéarisée : on travaille donc avec des états de type char*int *)
+  let lre,n = linearize regexp in 
+  let pre = pref lre in
+  let suf = suff lre in
+  let fac = fact lre in
+  let term = Array.make (n+1) false in (* |Q| = |Sigma_hat U {epsilon}| = |Sigma_hat|+1 and n=|Sigma_hat|, term.(i) = true iff i as a state is final *)
+  let delta = Array.make_matrix (n+1) n [] in
+  (* Automate local, donc l'unique transition d'étiquette j partant de (x,i) arrivera alors vers l'état (y,j) *)
+  (* Le y-1 permet d'éviter d'avoir la colonne n°0 inutilisée (car 1 ≤ y ≤ n)*)
+  let add_edge (x:int) (y:int) =
+    delta.(x).(y-1) <- [y]
+  in
+  (* Transitions de l'état "epsilon" vers les états préfixes *)
+  List.iter (fun (x,i) -> add_edge 0 i) pre;
+  (* Transitions de l'état (x,i) vers l'état (y,j) ssi le facteur (x,y) existe dans la langue locale *)
+  List.iter (fun ((x,i),(y,j)) -> add_edge i j) fac;
+  (* Marquer les états suffixes en tant que terminaux, en incluant l'état "epsilon" si epsilon est présent dans la langue locale *)
+  List.iter (fun (x,i) -> term.(i)<-true) suf;
+  if has_eps regexp then term.(0) <- true;
+
+  {term=term;delta=delta}
 
 (* Transition function extended to set of states *)
-let hat delta states c =
-  (* todo *)
+let hat (delta: int list array array) (states: bool array) (c: int) =
+  let nb_etats = Array.length delta in
+  let successeurs = Array.make nb_etats false in
+  for i=0 to nb_etats-1 do
+    (* Pour chaque état (a,i) , on marque ses successeurs dans l'array 'successeurs' *)
+    if states.(i) then List.iter (fun x -> successeurs.(x) <- true) delta.(i).(c)
+  done;
+  successeurs
 
 let star delta start u =
   (* todo *)
