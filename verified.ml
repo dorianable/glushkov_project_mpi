@@ -15,16 +15,11 @@ let rec has_eps = function
   | C (e,f) -> (has_eps e)&&(has_eps f)
   | S _ -> true
 
-(* Union of two sorted lists assuming that both lists doesn't contain any duplicate : return  a sorted list*)
-let merge l1 l2 =
-  match l1,l2 with
-  |[],_ -> l2
-  |_,[] -> l1
-  |hd1::tl1,hd2::tl2 -> let o1 = int_of_char hd1 in
-    let o2 = int_of_char hd2 in
-    if o1 < o2 then hd1::(merge tl1 l2) (*l1<l2 alphabetical order*)
-      else if o1 > o2 then hd2::(merge l1 tl2) (*l2>l1 alphabetical order*)
-        else hd1::(merge tl1 tl2) (*hd1=hd2*)
+let rec merge l1 l2 = match l1 with
+  | [] -> l2
+  | x::xs -> if List.mem x l2
+             then merge xs l2
+             else x::(merge xs l2)
 
 
 (* Letter sets will be small so we use sorted lists to store them *)
