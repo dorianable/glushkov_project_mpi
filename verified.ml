@@ -153,10 +153,10 @@ let to_automaton regexp =
    let term = Array.make (n+1) false in (*|Q| = |Sigma_hat U {epsilon}| = |Sigma_hat|+1 and n=|Sigma_hat|, term.(i) = true iff i as a state is final*)
    let delta = Array.make_matrix (n+1) nb_char [] in
    let add_edge (q:int) (c:int) (q':int) =
-      if not List.mem q' delta.(q).(c) then delta.(q).(c) <- q'::delta.(q).(c)
+      if not (List.mem q' delta.(q).(c)) then delta.(q).(c) <- q'::delta.(q).(c)
    in 
    List.iter (fun x,i -> add_edge 0 (int_of_char x) i) pre;
-   List.iter (fun (x,i),(y,j) -> add_egde i (char_of_int y) j) fac;
+   List.iter (fun (x,i),(y,j) -> add_edge i (int_of_char y) j) fac;
    List.iter (fun x,i -> term.(i)<-true ) suf; if has_eps regexp then term.(0) = true;
    {term=term;delta=delta}
 
@@ -178,7 +178,7 @@ let star (delta:'a->int->'a) (start:'a) (u:string) =
    done;
    !current_state
 
-let accept a u =
+let accept (a:'a nfa) (u:string) =
   (* todo *)
 
 let process_line a line =
