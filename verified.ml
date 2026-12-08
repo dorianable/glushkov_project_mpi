@@ -146,14 +146,37 @@ type 'a nfa = {
 
 (* Return local automate from linearize regexp *)
 let to_automaton regexp =
-  (* todo *)
+   let lre,n = linearize regexp in 
+   let pre = pref lre in
+   let suf = suff lre in
+   let fac = fact lre in
+   let term = Array.make (n+1) false in (*|Q| = |Sigma_hat U {epsilon}| = |Sigma_hat|+1 and n=|Sigma_hat|, term.(i) = true iff i as a state is final*)
+   let delta = Array.make_matrix (n+1) n [] in
+   let add_edge (q:int) (c:int) (q':int) =
+      if not List.mem q' delta.(q).(c) then delta.(q).(c) <- q'::delta.(q).(c)
+   in 
+   List.iter (fun x,i -> add_edge 0 (int_of_char x) i) pre;
+   List.iter (fun (x,i),(y,j) -> add_egde i (char_of_int y) j) fac;
+   List.iter (fun x,i -> term.(i)<-true ) suf; if has_eps regexp then term.(0) = true;
+   {term=term;delta=delta}
 
 (* Transition function extended to set of states *)
-let hat delta states c =
-  (* todo *)
+let hat (delta: int list array array) (states: bool array) (c: int) =
+  let nb_etats = Array.length delta in
+  let successeurs = Array.make nb_etats false in
+  for i=0 to nb_etats-1 do
+    (* Pour chaque état (a,i) , on marque ses successeurs dans l'array 'successeurs' *)
+    if states.(i) then List.iter (fun x -> successeurs.(x) <- true) delta.(i).(c)
+  done;
+  successeurs
 
-let star delta start u =
-  (* todo *)
+let star (delta:'a->int->'a) (start:'a) (u:string) =
+  let n = String.length u in
+  let current_state = ref start in
+  for i=0 to (n-1) do
+     current_state := delta !current_state (int_of_char u.[i])
+   done;
+   !current_state
 
 let accept a u =
   (* todo *)
