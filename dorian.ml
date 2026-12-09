@@ -125,8 +125,13 @@ let to_automaton regexp =
   
 
 (* Transition function extended to set of states *)
-let hat delta states c =
-  (* todo *)
+let hat (delta: int list array array) (states: bool array) (c: int) =
+  let nb_etats = Array.length delta in
+  let successeurs = ref [] in
+  for i=0 to nb_etats-1 do
+    if states.(i) then successeurs:= delta.(i).(c)@!successeurs
+  done;
+  !successeurs
 
 let star (delta:'a->int->'a) (start:'a) (u:string) =
   let n = String.length u in
@@ -137,7 +142,21 @@ let star (delta:'a->int->'a) (start:'a) (u:string) =
    !current_state
 
 let accept a u =
-  (* todo *)
+   let ns = Array.length a.term in
+   (*explore : string -> 'a -> bool)
+   let rec explore (word : string) (cs : 'a (*current state*)) = 
+      let n = String.length word in
+      if n=0 then a.term.(cs)
+      else 
+         let departure = Array.make ns false in
+         departure.(cs) <- true;
+         let destinations = hat a.delta departure (int_of_char word.[0]) in
+         let next_word = String.drop_first 1 word in (*word without the first byte*)
+         match destinations with
+         | [] -> false
+         |hd::tl -> explore next_word hd || List.exists (fun x -> explore next_word x) tl
+   in explore u 0
+   
 
 let process_line a line =
   (* todo *)
