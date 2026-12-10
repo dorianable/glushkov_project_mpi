@@ -159,6 +159,32 @@ let hat (delta: int list array array) (states: bool array) (c: int) =
   done;
   successeurs
 
+
+(* ba1 et ba2 doivent avoir la même taille*)
+let merge_bool_array (ba1: bool array) (ba2: bool array) =
+  let ba
+  for i=0 to (Array.length ba1) do
+
+(* Renvoit une liste des ensembles d'états que l'on obtient dans le processus de déterminisation*)
+(* On représentera également un ensemble d'états par un bool array *)
+let get_subsets_list (auto: 'a nfa) =
+  let size = Array.length auto.term in
+  let initial_subset = Array.make size false in
+  initial_subset.(0) <- true;
+  let ls = ref [initial_subset] in
+  let rec loop (subset: bool array) =
+    (* Parcourir chaque lettre de l'alphabet avec 0 ≤ i ≤ nb_char-1=127 *)
+    let ls_temporary = ref [] in
+    for i=0 to nb_char-1 do
+      let nextset = hat auto.delta subset i in 
+      if not (List.mem nextset !ls_temporary) then ls_temporary := (nextset)::(!ls_temporary)
+    done;
+    ls := merge !ls !ls_temporary;
+    (* List.iter loop !ls_temporary *)
+  in
+  loop initial_subset;
+  !ls
+
 let star delta start u =
   (* todo *)
 
