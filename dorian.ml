@@ -159,7 +159,8 @@ let accept a u =
    
 
 let process_line a line =
-  (* todo *)
+  if accept a line then Printf.printf "%s is in the language denoted by the entered regexp\n" line
+  else Printf.printf "%s is not in the language denoted by the entered regexp\n" line
 
 (* Read input, line by line *)
 let process a input =
