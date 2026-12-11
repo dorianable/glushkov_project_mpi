@@ -14,4 +14,4 @@ Dans le terminal :
 
 3. <ins>Utilisation sans fichier texte</ins> : Entrez un mot dans le terminal, et le programme vous dira si ce mot appartient au langage dénoté par le regex
 
-4. <ins>Arrêt</ins> : taper `exit`
+4. <ins>Arrêt</ins> : Taper `exit`
