@@ -181,11 +181,8 @@ let accept a u =
    in explore u 0
 
 let process_line a line =
-  if accept a line then Printf.printf "%s is in the language denoted by the entered regexp\n%!" line
-  else Printf.printf "%s is not in the language denoted by the entered regexp\n%!" line
-
-(* let process_line a line =
-  Printf.printf "BONJOUR\n%!" *)
+  if accept a line then Printf.printf "\"%s\" : [TRUE] Belongs to the language denoted by the entered regexp\n%!" line
+  else Printf.printf "\"%s\" : [FALSE] Outside of the language denoted by the entered regexp\n%!" line
 
 (* Read input, line by line *)
 let process a input =
