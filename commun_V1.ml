@@ -16,12 +16,13 @@ let rec has_eps = function
   | C (e,f) -> (has_eps e)&&(has_eps f)
   | S _ -> true
 
+(*supp_doublons : 'a list -> 'a list*)
+let rec supp_doublons = function
+   | []-> []
+   | hd::tl -> if List.mem hd tl then supp_doublons tl else hd::(supp_doublons tl)
+
 (* merge : 'a list -> 'a list -> 'a list fait l'union de deux listes en éliminant les doublons *)
-let rec merge l1 l2 = match l1 with
-  | [] -> l2
-  | x::xs -> if List.mem x l2
-             then merge xs l2
-             else x::(merge xs l2)
+let rec merge l1 l2 = supp_doublons l1@l2
 
 (* pref : 'a re -> 'a list revoie les préfixes d'un language dénoté par une regexp*)
 let rec pref = function
