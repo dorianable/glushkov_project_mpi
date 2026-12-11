@@ -55,7 +55,7 @@ let rec prod (l1:'a list) (l2:'b list) =
     | [] -> []
     | x::xs -> (associate x l2)@(prod xs l2)
 
-(* fact : 'a re -> 'a list* )
+(* fact : 'a re -> 'a list *)
 (* On renvoit une liste des facteurs de longueur 2 (du langage dénoté par la regexp donné en argument) *)
 (* Les facteurs sont donnés sous forme de couple de deux 'a *)
 let rec fact = function
@@ -178,11 +178,15 @@ let process_line a line =
   else Printf.printf "\"%s\" : [FALSE] Outside of the language denoted by the entered regexp\n%!" line
 
 (* process : 'a nfa -> in_channel -> unit vérifie si chaque mot de l'entrée standard est reconnu par le nfa *)
-let process a input =
+(* Taper "exit" permet de stopper le programme *)
+let process (a: 'a nfa) (input: in_channel) =
   try
-    while true do
+    let exit = ref false in
+    while not !exit do
       let line = Stdlib.input_line input in
-      process_line a line;
+      if line="exit"
+        then exit := true
+        else process_line a line;
     done
   with End_of_file -> ()
 
