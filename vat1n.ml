@@ -1,5 +1,7 @@
 (* No empty regexp will ever be needed. Letter type `'a` will be
    either `char` or `char * int` for letter with marks *)
+let nb_char = 128
+
 type 'a re =
   | E
   | L of 'a  (* '.' will be special *)
@@ -20,9 +22,6 @@ let rec merge l1 l2 = match l1 with
   | x::xs -> if List.mem x l2
              then merge xs l2
              else x::(merge xs l2)
-
-
-(* Letter sets will be small so we use sorted lists to store them *)
 
 let rec pref = function
   | E -> []
@@ -52,7 +51,8 @@ let rec prod (l1:'a list) (l2:'b list) =
     | [] -> []
     | x::xs -> (associate x l2)@(prod xs l2)
 
-(* On renvoit une liste des facteurs*)
+(* On renvoit une liste des facteurs de longueur 2 (du langage dénoté par le regex donné en argument) *)
+(* Les facteurs sont donnés sous forme de couple de deux char (a,b) *)
 let rec fact = function
   | E -> []
   | L a -> []
@@ -68,6 +68,7 @@ let rec fact = function
 (* String 'strexp' en écriture postfixe, supposée sans erreur syntaxique *)
 (* On renvoit la regex associée à ce string *)
 let build_regexp_from (strexp: string) =
+  (* Pile contenant des regex *)
   let pile = Stack.create () in
   for i=0 to String.length strexp - 1  do
     (* Concaténation *)
@@ -90,7 +91,7 @@ let build_regexp_from (strexp: string) =
     (* Lettre *)
     else Stack.push (L strexp.[i]) pile
   done;
-  (* En théorie, il ne devrait rester qu'un seul élement dans la pile : la regex qu'on cherche *)
+  (* En théorie, il ne devrait rester qu'un seul élement dans la pile à la fin, càd la regex qu'on cherche : *)
   Stack.top pile
 
 (* Letter `a` at position `i` will become a new letter `(a, i)` over a
@@ -116,8 +117,6 @@ let linearize regexp =
   let new_rgx = explore regexp in
   new_rgx,!k (*!k is the number of states needed*)
 
-let nb_char = 128
-
 (* Start state will always be 0 *)
 type 'a nfa = {
   term : bool array;
@@ -133,16 +132,16 @@ let to_automaton regexp =
   let suf = suff lre in
   let fac = fact lre in
   let term = Array.make (n+1) false in (* |Q| = |Sigma_hat U {epsilon}| = |Sigma_hat|+1 and n=|Sigma_hat|, term.(i) = true iff i as a state is final *)
-  let delta = Array.make_matrix (n+1) n [] in
+  let delta = Array.make_matrix (n+1) nb_char [] in
   (* Automate local, donc l'unique transition d'étiquette j partant de (x,i) arrivera alors vers l'état (y,j) *)
-  (* Le y-1 permet d'éviter d'avoir la colonne n°0 inutilisée (car 1 ≤ y ≤ n)*)
-  let add_edge (x:int) (y:int) =
-    delta.(x).(y-1) <- [y]
-  in
-  (* Transitions de l'état "epsilon" vers les états préfixes *)
-  List.iter (fun (x,i) -> add_edge 0 i) pre;
-  (* Transitions de l'état (x,i) vers l'état (y,j) ssi le facteur (x,y) existe dans la langue locale *)
-  List.iter (fun ((x,i),(y,j)) -> add_edge i j) fac;
+  (* Le y-1 permet d'éviter d'avoir la colonne n°0 inutilisée (car 1 ≤ y ≤ n) *)
+  let add_edge (q:int) (c:int) (q':int) =
+      if not (List.mem q' delta.(q).(c)) then delta.(q).(c) <- q'::delta.(q).(c)
+   in 
+  (* Créer les transitions de l'état "epsilon" vers les états préfixes *)
+  List.iter (fun (x,i) -> add_edge 0 (int_of_char x) i) pre;
+  (* Créer les transitions de l'état (x,i) vers l'état (y,j) ssi le couple de char (x,y) appartient aux facteurs de la langue locale *)
+  List.iter (fun ((x,i),(y,j)) -> add_edge i (int_of_char y) j) fac;
   (* Marquer les états suffixes en tant que terminaux, en incluant l'état "epsilon" si epsilon est présent dans la langue locale *)
   List.iter (fun (x,i) -> term.(i)<-true) suf;
   if has_eps regexp then term.(0) <- true;
@@ -152,54 +151,49 @@ let to_automaton regexp =
 (* Transition function extended to set of states *)
 let hat (delta: int list array array) (states: bool array) (c: int) =
   let nb_etats = Array.length delta in
-  let successeurs = Array.make nb_etats false in
+  let successeurs = ref [] in
   for i=0 to nb_etats-1 do
-    (* Pour chaque état (a,i) , on marque ses successeurs dans l'array 'successeurs' *)
-    if states.(i) then List.iter (fun x -> successeurs.(x) <- true) delta.(i).(c)
+    if states.(i) then successeurs:= delta.(i).(c)@(!successeurs)
   done;
-  successeurs
+  !successeurs
 
-
-(* ba1 et ba2 doivent avoir la même taille*)
-let merge_bool_array (ba1: bool array) (ba2: bool array) =
-  let ba
-  for i=0 to (Array.length ba1) do
-
-(* Renvoit une liste des ensembles d'états que l'on obtient dans le processus de déterminisation*)
-(* On représentera également un ensemble d'états par un bool array *)
-let get_subsets_list (auto: 'a nfa) =
-  let size = Array.length auto.term in
-  let initial_subset = Array.make size false in
-  initial_subset.(0) <- true;
-  let ls = ref [initial_subset] in
-  let rec loop (subset: bool array) =
-    (* Parcourir chaque lettre de l'alphabet avec 0 ≤ i ≤ nb_char-1=127 *)
-    let ls_temporary = ref [] in
-    for i=0 to nb_char-1 do
-      let nextset = hat auto.delta subset i in 
-      if not (List.mem nextset !ls_temporary) then ls_temporary := (nextset)::(!ls_temporary)
-    done;
-    ls := merge !ls !ls_temporary;
-    (* List.iter loop !ls_temporary *)
-  in
-  loop initial_subset;
-  !ls
-
-let star delta start u =
-  (* todo *)
+let star (delta:'a->int->'a) (start:'a) (u:string) =
+  let n = String.length u in
+  let current_state = ref start in
+  for i=0 to (n-1) do
+     current_state := delta !current_state (int_of_char u.[i])
+   done;
+   !current_state
 
 let accept a u =
-  (* todo *)
+   let ns = Array.length a.term in
+   let rec explore (word : string) (cs : 'a (*current state*)) = 
+      let n = String.length word in
+      if n=0 then a.term.(cs)
+      else 
+         let departure = Array.make ns false in
+         departure.(cs) <- true;
+         let destinations = hat a.delta departure (int_of_char word.[0]) in
+         let next_word = String.sub word 1 (n-1) in (*word without the first byte*)
+         match destinations with
+         | [] -> false
+         |hd::tl -> explore next_word hd || List.exists (fun x -> explore next_word x) tl
+   in explore u 0
 
 let process_line a line =
-  (* todo *)
+  if accept a line then Printf.printf "\"%s\" : [TRUE] Belongs to the language denoted by the entered regexp\n%!" line
+  else Printf.printf "\"%s\" : [FALSE] Outside of the language denoted by the entered regexp\n%!" line
 
 (* Read input, line by line *)
-let process a input =
+(* Taper "exit" permet de stopper le programme*)
+let process (a: 'a nfa) (input: in_channel) =
   try
-    while true do
+    let exit = ref false in
+    while not !exit do
       let line = Stdlib.input_line input in
-      process_line a line
+      if line="exit"
+        then exit := true
+        else process_line a line;
     done
   with End_of_file -> ()
 
@@ -232,6 +226,3 @@ let main () =
   if argc = 3 then Stdlib.close_in input
 
 let () = main ()
-
-
-(* test 1 github vscode Vat1n *)
