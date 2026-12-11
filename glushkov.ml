@@ -45,7 +45,7 @@ let rec suff = function
 (* Fonction auxiliaire de 'prod'*)
 (* associate : 'a->'b list -> 'a*'b list renvoie*)
 (* associate a [p;q;r...] renvoie la liste [(a,p);(a,q);(a,r);...] *)
-let rec associate a ls match ls with
+let rec associate a ls = match ls with
   | [] -> []
   | y::ys -> (a,y)::(associate a ys)
 
