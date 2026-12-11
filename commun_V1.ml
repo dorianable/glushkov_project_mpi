@@ -1,5 +1,4 @@
-(* No empty regexp will ever be needed. Letter type `'a` will be
-   either `char` or `char * int` for letter with marks *)
+(* On suppose qu'aucune regexp vide ne sera nécessaire *)
 let nb_char = 128
 
 type 'a re =
@@ -9,7 +8,7 @@ type 'a re =
   | C of 'a re * 'a re
   | S of 'a re
 
-(* Check if language contains epsilon *)
+(* has_esp : 'a re -> bool détermine si le language dénoté par la regexp en argument contient le mot vide*)
 let rec has_eps = function
   | E -> true
   | L a -> false
@@ -17,12 +16,14 @@ let rec has_eps = function
   | C (e,f) -> (has_eps e)&&(has_eps f)
   | S _ -> true
 
+(* merge : 'a list -> 'a list -> 'a list fait l'union de deux listes en éliminant les doublons *)
 let rec merge l1 l2 = match l1 with
   | [] -> l2
   | x::xs -> if List.mem x l2
              then merge xs l2
              else x::(merge xs l2)
 
+(* pref : 'a re -> 'a list revoie les préfixes d'un language dénoté par une regexp*)
 let rec pref = function
   | E -> []
   | L a -> [a]
@@ -31,6 +32,7 @@ let rec pref = function
                else pref e
   | S e -> pref e
 
+(* suff : 'a re -> 'a list renvoie les suffixes d'un language dénoté par une regexp*)
 let rec suff = function
   | E -> []
   | L a -> [a]
@@ -39,20 +41,22 @@ let rec suff = function
                else suff f
   | S e -> suff e
 
-(* Fonction auxiliaire de 'prod' *)
-(* Soit ls = [p;q;r;...], on renvoit la liste [(a,p);(a,q);(a,r);...] *)
-let rec associate (a: 'a) (ls:'b list)= match ls with
+(* Fonction auxiliaire de 'prod'*)
+(* associate : 'a->'b list -> 'a*'b list renvoie*)
+(* associate a [p;q;r...] renvoie la liste [(a,p);(a,q);(a,r);...] *)
+let rec associate a ls match ls with
   | [] -> []
   | y::ys -> (a,y)::(associate a ys)
 
-(* Soit l1 = [a;b;c;...] et l2 = [p;q;r;...], on renvoit la liste produit : [(a,p);(a,q);...;(b,p);(b,q);...] *)
+(* prod : 'a list-> 'b list -> 'a*'b list renvoie le produit cartésien de deux listes*)
 let rec prod (l1:'a list) (l2:'b list) =
   match l1 with
     | [] -> []
     | x::xs -> (associate x l2)@(prod xs l2)
 
-(* On renvoit une liste des facteurs de longueur 2 (du langage dénoté par le regex donné en argument) *)
-(* Les facteurs sont donnés sous forme de couple de deux char (a,b) *)
+(* fact : 'a re -> 'a list* )
+(* On renvoit une liste des facteurs de longueur 2 (du langage dénoté par la regexp donné en argument) *)
+(* Les facteurs sont donnés sous forme de couple de deux 'a *)
 let rec fact = function
   | E -> []
   | L a -> []
@@ -94,10 +98,8 @@ let build_regexp_from (strexp: string) =
   (* En théorie, il ne devrait rester qu'un seul élement dans la pile à la fin, càd la regex qu'on cherche : *)
   Stack.top pile
 
-(* Letter `a` at position `i` will become a new letter `(a, i)` over a
-   new (char * int) alphabet, with indexes starting at `1`. Return
-   linearized expression as well as the number of new letters. Letter
-   (_, 0) will used for the start state. *)
+(* linearize : 'a re -> ('a*int re)*int renvoie la regexp linéarisée et le nombre de lettres différentes dans cette nouvelle regexp *) 
+(* Si la lettre 'a' est la position i de la regexp en argument, alors elle devient la lettre (a,i). L'indexation commence à 1 et on réserve la lettre (_,0) pour l'état initial *)
 let linearize regexp =
   let k = ref 0 in
   let rec explore exp = 
@@ -115,32 +117,28 @@ let linearize regexp =
     |S e -> S (explore e)
   in
   let new_rgx = explore regexp in
-  new_rgx,!k (*!k is the number of states needed*)
+  new_rgx,!k
 
-(* Start state will always be 0 *)
-type 'a nfa = {
-  term : bool array;
-  (* delta.(q).(c) : states q' with (q, c, q') \in \Delta *)
-  delta : int list array array
-}
+(* L'état initial sera toujours 0. Pour q un état et c dans [|0,nb_char-1|] alors delta.(q).(c) renvoie la liste des états accessibles depuis q par la transition c. *)
+type 'a nfa = { term : bool array; delta : int list array array}
 
-(* Return local automate from linearize regexp *)
+(* to_automaton : char re -> 'a nfa renvoie un automate non déterministe qui reconnait le language dénoté par la regexp en argument*)
 let to_automaton regexp =
-  (* --- Regex linéarisée : on travaille donc avec des états de type char*int *)
-  let lre,n = linearize regexp in 
+  let lre,n = linearize regexp in (*n est le nombre d'états nécessaires dans l'automate*)
   let pre = pref lre in
   let suf = suff lre in
   let fac = fact lre in
-  let term = Array.make (n+1) false in (* |Q| = |Sigma_hat U {epsilon}| = |Sigma_hat|+1 and n=|Sigma_hat|, term.(i) = true iff i as a state is final *)
+  let term = Array.make (n+1) false in (* on rajoute une case dans le tableau pour l'état initial "0", term.(i) = true ssi i comme état est terminal *)
   let delta = Array.make_matrix (n+1) nb_char [] in
-  (* Automate local, donc l'unique transition d'étiquette j partant de (x,i) arrivera alors vers l'état (y,j) *)
-  (* Le y-1 permet d'éviter d'avoir la colonne n°0 inutilisée (car 1 ≤ y ≤ n) *)
-  let add_edge (q:int) (c:int) (q':int) =
+  (* On utilise le principe de l'automate local mais on efface directement le marquage sinon on ne peut pas accéder aux cases de delta*)
+  (* Si l'automate local avait une transition de (x,i) vers (y,j) alors la transition serait (y,j) donc on va construire un arc de l'état i vers l'état j par la transition y *)
+  (* add_edge : int -> int -> int -> unit*)
+  let add_edge q c q' =
       if not (List.mem q' delta.(q).(c)) then delta.(q).(c) <- q'::delta.(q).(c)
    in 
-  (* Créer les transitions de l'état "epsilon" vers les états préfixes *)
+  (* Créer les transitions de l'état initial "0" vers les états qui sont dans le pre *)
   List.iter (fun (x,i) -> add_edge 0 (int_of_char x) i) pre;
-  (* Créer les transitions de l'état (x,i) vers l'état (y,j) ssi le couple de char (x,y) appartient aux facteurs de la langue locale *)
+  (* Créer les transitions de l'état i vers l'état j par y ssi le couple de ((_,i),(y,j)) est dans fac *)
   List.iter (fun ((x,i),(y,j)) -> add_edge i (int_of_char y) j) fac;
   (* Marquer les états suffixes en tant que terminaux, en incluant l'état "epsilon" si epsilon est présent dans la langue locale *)
   List.iter (fun (x,i) -> term.(i)<-true) suf;
@@ -148,8 +146,8 @@ let to_automaton regexp =
 
   {term=term;delta=delta}
 
-(* Transition function extended to set of states *)
-let hat (delta: int list array array) (states: bool array) (c: int) =
+(* hat : int list array array -> bool array -> int -> int list telle que hat delta states c renvoie la liste des états accessibles par la transition c depuis les états marqués comme "true" dans states*)
+let hat delta states c =
   let nb_etats = Array.length delta in
   let successeurs = ref [] in
   for i=0 to nb_etats-1 do
@@ -157,34 +155,28 @@ let hat (delta: int list array array) (states: bool array) (c: int) =
   done;
   !successeurs
 
-let star (delta:'a->int->'a) (start:'a) (u:string) =
-  let n = String.length u in
-  let current_state = ref start in
-  for i=0 to (n-1) do
-     current_state := delta !current_state (int_of_char u.[i])
-   done;
-   !current_state
-
+(* accept : 'a nfa -> string -> bool indique si un mot est reconnu par un automate non déterminisite, par retour sur trace *)
 let accept a u =
    let ns = Array.length a.term in
    let rec explore (word : string) (cs : 'a (*current state*)) = 
       let n = String.length word in
-      if n=0 then a.term.(cs)
+      if n=0 then a.term.(cs) (*il n'est plus possible d'avancer dans le nfa donc on vérifie si cette destination convient*)
       else 
          let departure = Array.make ns false in
          departure.(cs) <- true;
          let destinations = hat a.delta departure (int_of_char word.[0]) in
-         let next_word = String.sub word 1 (n-1) in (*word without the first byte*)
+         let next_word = String.sub word 1 (n-1) in (*word sans la première lettre, équivalent à String.drop_first 1 word *)
          match destinations with
          | [] -> false
          |hd::tl -> explore next_word hd || List.exists (fun x -> explore next_word x) tl
    in explore u 0
 
+(* process_line : 'a nfa -> string -> unit indique dans la sortue standard si le mot est reconnu par le nfa *)
 let process_line a line =
   if accept a line then Printf.printf "\"%s\" : [TRUE] Belongs to the language denoted by the entered regexp\n%!" line
   else Printf.printf "\"%s\" : [FALSE] Outside of the language denoted by the entered regexp\n%!" line
 
-(* Read input, line by line *)
+(* process : 'a nfa -> in_channel -> unit vérifie si chaque mot de l'entrée standard est reconnu par le nfa *)
 let process a input =
   try
     while true do
