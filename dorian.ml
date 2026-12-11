@@ -17,11 +17,26 @@ let rec has_eps = function
   | C (e,f) -> (has_eps e)&&(has_eps f)
   | S _ -> true
 
-let rec merge l1 l2 = match l1 with
-  | [] -> l2
-  | x::xs -> if List.mem x l2
+let rec supp_doublons = function
+   | []-> []
+   | hd::tl -> if List.mem hd tl then supp_doublons tl else hd::(supp_doublons tl)
+
+let merge l1 l2 =
+   let rec aux = function
+   | [] -> l2
+   | x::xs -> if List.mem x l2
              then merge xs l2
              else x::(merge xs l2)
+   in supp_doublons aux l1
+
+let _merge l1 l2 = 
+   let l3 = supp_doublons l2 in
+   let rec aux = function
+   | [] -> l3
+   | x::xs -> if List.mem x l3
+             then merge xs l3
+             else x::(merge xs l3)
+   in aux (supp_doublons l1)
 
 (* Letter sets will be small so we use sorted lists to store them *)
 
