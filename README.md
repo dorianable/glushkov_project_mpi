@@ -8,4 +8,4 @@ Dans le terminal :
 `ocamlc -o mygrep glushkov.ml`
 
 2. Exécuter le fichier :
-`./mygrep REGEX <NOM_FICHIER.txt>` (fichier optionnel)
+`./mygrep REGEX <NOM_FICHIER.txt>` (le *.txt* est optionnel)
